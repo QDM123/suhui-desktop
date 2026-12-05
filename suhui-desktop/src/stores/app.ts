@@ -4,7 +4,8 @@ import { defineStore } from 'pinia'
 export const K = {
   theme: 'ui.theme',
   night: 'ui.night',
-  sidebar: 'ui.sidebar_collapsed'
+  sidebar: 'ui.sidebar_collapsed',
+  indentFirst: 'ui.indent_first'
 } as const
 
 export const useAppStore = defineStore('app', {
@@ -12,6 +13,7 @@ export const useAppStore = defineStore('app', {
     sidebarCollapsed: false,
     theme: 'default',               // default/forest/dusk/sunset/ink
     night: false,
+    indentFirst: false,             // 新段落首行缩进两个全角空格
     stats: { entries: 0, categories: 0 },
     settingsLoaded: false
   }),
@@ -28,14 +30,16 @@ export const useAppStore = defineStore('app', {
     /* Phase 6：外观/侧栏状态持久化，启动时恢复 */
     async loadSettings() {
       if (!window.api || this.settingsLoaded) return
-      const [theme, night, collapsed] = await Promise.all([
+      const [theme, night, collapsed, indentFirst] = await Promise.all([
         window.api.settings.get(K.theme, 'default'),
         window.api.settings.get(K.night, '0'),
-        window.api.settings.get(K.sidebar, '0')
+        window.api.settings.get(K.sidebar, '0'),
+        window.api.settings.get(K.indentFirst, '0')
       ])
       this.theme = theme !== null && ['default', 'forest', 'dusk', 'sunset', 'ink'].includes(theme) ? theme : 'default'
       this.night = night === '1'
       this.sidebarCollapsed = collapsed === '1'
+      this.indentFirst = indentFirst === '1'
       this.settingsLoaded = true
     },
     async setTheme(key: string) {
@@ -53,6 +57,10 @@ export const useAppStore = defineStore('app', {
     async toggleSidebar() {
       this.sidebarCollapsed = !this.sidebarCollapsed
       await window.api.settings.set(K.sidebar, this.sidebarCollapsed ? '1' : '0')
+    },
+    async setIndentFirst(v: boolean) {
+      this.indentFirst = v
+      await window.api.settings.set(K.indentFirst, v ? '1' : '0')
     }
   }
 })

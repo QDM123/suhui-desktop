@@ -52,6 +52,11 @@
         <span class="grow">提醒写日记<div class="s">每天到点本地通知（应用运行时生效，未运行不提醒）</div></span>
         <span class="switch" :class="{ on: reminder.enabled }" @click="toggleReminder"></span>
       </div>
+      <div class="set-row">
+        <span>¶</span>
+        <span class="grow">首行缩进<div class="s">新段落自动缩进两个字符（列表与分隔线除外，不影响已有日记段落）</div></span>
+        <span class="switch" :class="{ on: app.indentFirst }" @click="app.setIndentFirst(!app.indentFirst)"></span>
+      </div>
       <div v-if="reminder.enabled" class="set-row">
         <span>⏰</span>
         <span class="grow">提醒时间<div class="s">今天没有日记时才会提醒</div></span>

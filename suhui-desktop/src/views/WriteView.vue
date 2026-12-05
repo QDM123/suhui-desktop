@@ -56,7 +56,10 @@
 
       <textarea ref="contentRef" class="ed-content" placeholder="此刻，想说点什么…（支持 Ctrl+V 粘贴图片）"
                 :value="ed.fields.content"
-                @input="ed.setField('content', ($event.target as HTMLTextAreaElement).value)"></textarea>
+                @input="ed.setField('content', ($event.target as HTMLTextAreaElement).value)"
+                @keydown.enter="onContentEnter"
+                @focus="onContentFocus"
+                @blur="onContentBlur"></textarea>
 
       <!-- 信笺选择：默认 5 款 + 全部 -->
       <div class="paper-pick">
@@ -262,6 +265,38 @@ function insertTimestamp() {
   const d = new Date()
   const text = `${fmtDay(d)} ${fmtClock(d)} `
   applyContent(val.slice(0, at) + text + val.slice(at), at + text.length, at + text.length)
+}
+
+/* ---------- 首行缩进（两个全角空格，随新段落自动补齐） ---------- */
+const INDENT = '\u3000\u3000'
+const NO_INDENT_RE = /^(?:[-*]\s|\d+\.\s|—)/
+
+/** 回车换段时补缩进；列表行、分隔线行不缩进（Shift+Enter 保持原样软换行） */
+function onContentEnter(e: KeyboardEvent) {
+  if (!app.indentFirst || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.isComposing || e.keyCode === 229) return
+  const ta = contentRef.value
+  if (!ta) return
+  const val = ta.value
+  const at = ta.selectionStart
+  const lineStart = val.lastIndexOf('\n', Math.max(at - 1, 0)) + 1
+  const curLine = val.slice(lineStart, at).trim()
+  e.preventDefault()
+  const insert = '\n' + (NO_INDENT_RE.test(curLine) ? '' : INDENT)
+  const next = val.slice(0, at) + insert + val.slice(ta.selectionEnd)
+  applyContent(next, at + insert.length, at + insert.length)
+}
+
+/** 全新空白日记首次聚焦时预置首段缩进（只在内存中，未输入正文不落库） */
+function onContentFocus() {
+  if (!app.indentFirst || !ed.isNew || ed.fields.content !== '') return
+  ed.fields.content = INDENT
+  nextTick(() => contentRef.value?.setSelectionRange(INDENT.length, INDENT.length))
+}
+
+/** 只留缩进占位而没写正文时清空，避免落库出空段 */
+function onContentBlur() {
+  if (ed.fields.content === INDENT) ed.fields.content = ''
 }
 
 function onKeydown(e: KeyboardEvent) {
